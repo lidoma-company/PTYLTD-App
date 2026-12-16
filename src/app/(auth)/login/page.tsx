@@ -15,7 +15,7 @@ import { NativeBiometric } from '@capgo/capacitor-native-biometric';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { rowdies } from 'fonts';
 import { track } from 'next-pixels';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { LoginRes, loginSchema, LoginType } from './_schemas/login.schema';
@@ -30,26 +30,7 @@ const Page = () => {
     const [isBiometricLoading, setIsBiometricLoading] = useState(false);
     const [pendingCredentials, setPendingCredentials] =
         useState<LoginType | null>(null);
-
-    useEffect(() => {
-        const checkBiometric = async () => {
-            if (!Capacitor.isNativePlatform()) return;
-
-            try {
-                const result = await NativeBiometric.isAvailable();
-                if (result.isAvailable) {
-                    setCanUseBiometric(true);
-                    setIsBiometricEnabled(
-                        localStorage.getItem(BIOMETRIC_ENABLED_KEY) === 'true',
-                    );
-                }
-            } catch {
-                setCanUseBiometric(false);
-            }
-        };
-
-        checkBiometric();
-    }, []);
+    const hasAutoTriggered = useRef(false);
 
     const completeAuthAndRedirect = async (token: string) => {
         await setCookieAction('token', token);
@@ -65,6 +46,80 @@ const Page = () => {
             toast.error('Authentication failed. Please try again.');
         }
     };
+
+    const handleBiometricLogin = async (isAuto = false) => {
+        try {
+            setIsBiometricLoading(true);
+
+            await NativeBiometric.verifyIdentity({
+                reason: 'Sign in to your account',
+                title: 'Biometric Login',
+                subtitle: 'Confirm your fingerprint to continue',
+                negativeButtonText: 'Cancel',
+            });
+        } catch {
+            setIsBiometricLoading(false);
+            if (!isAuto) {
+                toast.error('Biometric verification was cancelled.');
+            }
+            return;
+        }
+
+        try {
+            const credentials = await NativeBiometric.getCredentials({
+                server: BIOMETRIC_SERVER,
+            });
+
+            const res = await api.auth.login({
+                email: credentials.username,
+                password: credentials.password,
+            });
+
+            await completeAuthAndRedirect(res.token);
+        } catch {
+            toast.error(
+                'Biometric login failed. Please sign in with your email and password.',
+            );
+        } finally {
+            setIsBiometricLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const checkAndAutoLogin = async () => {
+            if (!Capacitor.isNativePlatform()) return;
+
+            try {
+                const result = await NativeBiometric.isAvailable();
+                if (!result.isAvailable || !isMounted) return;
+
+                setCanUseBiometric(true);
+                const enabled =
+                    localStorage.getItem(BIOMETRIC_ENABLED_KEY) === 'true';
+                setIsBiometricEnabled(enabled);
+
+                if (enabled && !hasAutoTriggered.current) {
+                    hasAutoTriggered.current = true;
+                    // تاخیر کوتاه برای آماده شدن کامل پنجره اندروید پس از Splash Screen
+                    await new Promise((resolve) => setTimeout(resolve, 300));
+                    if (isMounted) {
+                        await handleBiometricLogin(true);
+                    }
+                }
+            } catch {
+                if (isMounted) setCanUseBiometric(false);
+            }
+        };
+
+        checkAndAutoLogin();
+
+        return () => {
+            isMounted = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const { mutate, isPending } = useCustomMutation<LoginType, LoginRes>({
         mutationFn: (data: LoginType) => api.auth.login(data),
@@ -124,36 +179,6 @@ const Page = () => {
             setPendingCredentials(null);
             setIsBiometricLoading(false);
             window.location.href = '/';
-        }
-    };
-
-    const handleBiometricLogin = async () => {
-        try {
-            setIsBiometricLoading(true);
-
-            await NativeBiometric.verifyIdentity({
-                reason: 'Sign in to your account',
-                title: 'Biometric Login',
-                subtitle: 'Confirm your fingerprint to continue',
-                negativeButtonText: 'Cancel',
-            });
-
-            const credentials = await NativeBiometric.getCredentials({
-                server: BIOMETRIC_SERVER,
-            });
-
-            const res = await api.auth.login({
-                email: credentials.username,
-                password: credentials.password,
-            });
-
-            await completeAuthAndRedirect(res.token);
-        } catch {
-            toast.error(
-                'Biometric login failed. Please sign in with your email and password.',
-            );
-        } finally {
-            setIsBiometricLoading(false);
         }
     };
 
@@ -250,7 +275,7 @@ const Page = () => {
                     shape='block'
                     className='mt-4 h-16 rounded-20 border-2 border-primary text-lg'
                     isLoading={isBiometricLoading}
-                    onClick={handleBiometricLogin}
+                    onClick={() => handleBiometricLogin(false)}
                 >
                     Login with Fingerprint
                 </Button>
