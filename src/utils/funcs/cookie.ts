@@ -4,7 +4,7 @@ export async function setCookieAction(
     options?: any,
 ) {
     if (typeof window !== 'undefined') {
-        localStorage.setItem(name, encodeURIComponent(value));
+        sessionStorage.setItem(name, encodeURIComponent(value));
     }
     return { success: true };
 }
@@ -14,8 +14,7 @@ export async function getCookieAction(name: string) {
         return { value: null };
     }
 
-    const item = localStorage.getItem(name);
-
+    const item = sessionStorage.getItem(name);
     if (!item) {
         return { value: null };
     }
@@ -27,7 +26,7 @@ export async function getCookieAction(name: string) {
 
 export async function deleteCookieAction(name: string) {
     if (typeof window !== 'undefined') {
-        localStorage.removeItem(name);
+        sessionStorage.removeItem(name);
     }
     return { success: true };
 }

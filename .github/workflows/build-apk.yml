@@ -25,7 +25,7 @@ jobs:
                   NEXT_PUBLIC_FB_PIXEL_ID: '1458671726025289'
                   FB_PIXEL_ACCESS_TOKEN: 'EAAQNaQYVHUwBRvtBBuP9nm4d7Y3TbzE94izj1iAp9HmCuZB4JM0eJmHEzesWuz2gy4HJTpZAO6eV9HxKJh3YcZAlwKtXPRB4eJjgGKLUAZAI2p6WvcdVRXOeMHTPA2veiEZCzzJ6gxZCD5X64A2WVHWbMamDmdStRb86AssCn491XQKxZCchgsyEW7rcNpGYAZDZD'
               run: |
-                  npm install
+                  npm install --legacy-peer-deps
                   npm run build
 
             - name: Sync Capacitor Android
