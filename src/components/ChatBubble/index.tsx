@@ -1,4 +1,3 @@
-
 import Image from 'next/image';
 import React from 'react';
 
@@ -12,12 +11,11 @@ const ChatBubble = ({
     image?: string;
 }) => {
     const hasContent = React.Children.toArray(children).some(
-        (child) =>
-            typeof child !== 'string' || child.trim().length > 0
+        (child) => typeof child !== 'string' || child.trim().length > 0,
     );
 
     return (
-        <div className="w-full min-w-0">
+        <div className='w-full min-w-0'>
             {hasContent && (
                 <div
                     className={`chat w-full min-w-0 ${
@@ -51,10 +49,10 @@ const ChatBubble = ({
                     }`}
                 >
                     <Image
-                        alt=""
+                        alt=''
                         width={1000}
                         height={1000}
-                        className="size-40 max-w-full rounded-md object-cover"
+                        className='size-40 max-w-full rounded-md object-cover'
                         src={image}
                     />
                 </div>

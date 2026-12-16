@@ -19,7 +19,6 @@ export function verifyAccessToken(token: string) {
 
         const parsed = JSON.parse(token);
 
-        // بررسی تاریخ انقضا (۱۴ روز)
         if (parsed.exp && Date.now() > parsed.exp) {
             return null;
         }

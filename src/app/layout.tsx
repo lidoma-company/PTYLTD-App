@@ -9,7 +9,6 @@ import { Suspense } from 'react';
 import './globals.css';
 import StripeProvider from '@/utils/providers/StripeProvider';
 import { FacebookPixel, PixelPageView } from 'next-pixels';
-import { PopupProvider } from '@/utils/context/popup-context';
 
 export const metadata: Metadata = {
     title: 'Proactive Equities',
@@ -29,24 +28,22 @@ export default function MainLayout({
         >
             <body>
                 <ReactQueryProvider>
-                    <PopupProvider>
-                        <NextTopLoader
-                            color='var(--color-secondary)'
-                            shadow='0 0 10px --color-secondary,0 0 5px --color-secondary'
-                            showSpinner={false}
-                        />
-                        <Suspense>
-                            <ToastContainer />
-                        </Suspense>
-                        <NuqsAdapter>
-                            <StripeProvider>
-                                {children}
+                    <NextTopLoader
+                        color='var(--color-secondary)'
+                        shadow='0 0 10px --color-secondary,0 0 5px --color-secondary'
+                        showSpinner={false}
+                    />
+                    <Suspense>
+                        <ToastContainer />
+                    </Suspense>
+                    <NuqsAdapter>
+                        <StripeProvider>
+                            {children}
 
-                                <FacebookPixel />
-                                <PixelPageView />
-                            </StripeProvider>
-                        </NuqsAdapter>
-                    </PopupProvider>
+                            <FacebookPixel />
+                            <PixelPageView />
+                        </StripeProvider>
+                    </NuqsAdapter>
                 </ReactQueryProvider>
             </body>
         </html>

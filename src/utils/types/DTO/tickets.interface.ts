@@ -25,10 +25,10 @@ export interface SingleTicket {
     created_at: Date;
     updated_at: Date;
     messages: Message[];
-    user: User
+    user: User;
 }
 
-export interface Message {
+interface Message {
     id: number;
     ticket_id: number;
     message?: string;

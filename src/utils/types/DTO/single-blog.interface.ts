@@ -54,7 +54,7 @@ export interface Company {
     asx_code: string;
 }
 
-export interface User {
+interface User {
     id: number;
     first_name: string;
     last_name: string;

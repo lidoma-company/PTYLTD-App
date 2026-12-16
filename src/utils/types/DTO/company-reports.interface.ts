@@ -11,6 +11,7 @@ export interface CompanyReports {
     updated_at: Date;
     user: User;
     company: Company;
+    company_aLias?: string;
 }
 
 export interface Company {

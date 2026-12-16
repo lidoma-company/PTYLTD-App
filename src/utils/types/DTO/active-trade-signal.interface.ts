@@ -11,7 +11,7 @@ export interface ActiveTradeSignal {
     company: Company;
 }
 
-export interface Company {
+interface Company {
     id: number;
     title: string;
     alias_title: string;

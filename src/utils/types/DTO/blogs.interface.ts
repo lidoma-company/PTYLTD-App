@@ -1,6 +1,4 @@
-import { Seo } from './add-seo.interface';
 import { Note } from './notes.interface';
-import { SchemaDetail } from './schema.interface';
 import { ChildCategoryElement } from './single-blog.interface';
 
 export interface Blogs {
@@ -15,14 +13,14 @@ export interface SingleBlogRes {
     statusAuth: string;
 }
 
-export interface Blog extends Seo {
+export interface Blog {
     id: number;
     title: string;
     alias_title: string;
     description: string;
     main_category: any;
     image: string;
-    attached: string,
+    attached: string;
     alt: string;
     content: string;
     is_trend: number;
@@ -32,7 +30,6 @@ export interface Blog extends Seo {
     child_categories: ChildCategoryElement[];
     updated_at: Date;
     user: User;
-    schema: SchemaDetail[];
 }
 
 export interface User {

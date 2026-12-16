@@ -31,17 +31,3 @@ export async function getMeAction() {
     }
     return result;
 }
-
-export async function verifyMeAction() {
-    try {
-        const tokenData = await getCookieAction('access_token');
-        if (!tokenData.value) {
-            return false;
-        }
-        const payload = verifyAccessToken(tokenData.value) as DataUser;
-        return payload;
-    } catch (error) {
-        console.error('Error verifying access token:', error);
-        return false;
-    }
-}
