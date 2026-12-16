@@ -2,6 +2,7 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import api from '@/utils/api';
 import useCustomMutation from '@/utils/api/hooks/useCustomMutation';
+import { clearBiometricCredentials } from '@/utils/funcs/biometric';
 import { useLostPassword } from '@/utils/stores/LostPasswordStore';
 import { rowdies } from 'fonts';
 import { useRouter } from 'next/navigation';
@@ -32,8 +33,11 @@ export default function ResetPassword() {
     const { mutateAsync: resetPassword, isPending: isResetingPassword } =
         useCustomMutation({
             mutationFn: (data) => api.auth.resetPassword(data),
-            onSuccess: (responseData: any) => {
-                toast.success(responseData?.message || 'password reset');
+            onSuccess: async (responseData: any) => {
+                await clearBiometricCredentials();
+                toast.success(
+                    responseData?.message || 'Password reset successfully',
+                );
                 resetAll();
                 router.replace('/login');
             },

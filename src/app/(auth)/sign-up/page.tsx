@@ -85,6 +85,7 @@ const Page = () => {
             toast.success('Register Successfully');
 
             sessionStorage.setItem('email', formValues.email);
+            sessionStorage.setItem('signup_password', formValues.password);
 
             if (redirectTo) {
                 sessionStorage.setItem('redirectTo', redirectTo);
