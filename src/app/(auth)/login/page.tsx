@@ -20,8 +20,7 @@ import { SubmitHandler, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { LoginRes, loginSchema, LoginType } from './_schemas/login.schema';
 
-// شناسه یکتا برای ذخیره اطلاعات در Keychain / Keystore
-const BIOMETRIC_SERVER = 'com.yourapp.auth';
+const BIOMETRIC_SERVER = 'com.proactiveequities.auth';
 const BIOMETRIC_ENABLED_KEY = 'biometric_enabled';
 
 const Page = () => {
@@ -32,7 +31,6 @@ const Page = () => {
     const [pendingCredentials, setPendingCredentials] =
         useState<LoginType | null>(null);
 
-    // بررسی پشتیبانی دستگاه از اثر انگشت / Face ID
     useEffect(() => {
         const checkBiometric = async () => {
             if (!Capacitor.isNativePlatform()) return;
@@ -53,7 +51,6 @@ const Page = () => {
         checkBiometric();
     }, []);
 
-    // ذخیره توکن در sessionStorage و انتقال به صفحه اصلی
     const completeAuthAndRedirect = async (token: string) => {
         await setCookieAction('token', token);
         const isAuthenticated = await getMeAction();
@@ -72,7 +69,6 @@ const Page = () => {
     const { mutate, isPending } = useCustomMutation<LoginType, LoginRes>({
         mutationFn: (data: LoginType) => api.auth.login(data),
         onSuccess: async (data, variables) => {
-            // اگر اثر انگشت از قبل فعال بوده، اطلاعات جدید را در Keystore آپدیت کن
             if (canUseBiometric && isBiometricEnabled) {
                 await NativeBiometric.setCredentials({
                     username: variables.email,
@@ -83,7 +79,6 @@ const Page = () => {
                 return;
             }
 
-            // اگر دستگاه ساپورت می‌کند و هنوز فعال نشده، از کاربر سوال بپرس
             if (canUseBiometric && !isBiometricEnabled) {
                 await setCookieAction('token', data.token);
                 const isAuthenticated = await getMeAction();
@@ -102,22 +97,19 @@ const Page = () => {
         },
     });
 
-    // فعال‌سازی اثر انگشت پس از اوکی دادن کاربر
     const handleEnableBiometric = async () => {
         if (!pendingCredentials) return;
 
         try {
             setIsBiometricLoading(true);
 
-            // یک بار اثر انگشت را تایید می‌کنیم تا مطمئن شویم کاربر مالک دستگاه است
             await NativeBiometric.verifyIdentity({
-                reason: 'فعال‌سازی ورود سریع با اثر انگشت',
-                title: 'تایید اثر انگشت',
-                subtitle: 'انگشت خود را روی سنسور قرار دهید',
-                negativeButtonText: 'انصراف',
+                reason: 'Enable quick biometric login',
+                title: 'Biometric Verification',
+                subtitle: 'Verify your identity to enable fingerprint login',
+                negativeButtonText: 'Cancel',
             });
 
-            // ذخیره امن یوزر و پسوورد در Keystore / Keychain
             await NativeBiometric.setCredentials({
                 username: pendingCredentials.email,
                 password: pendingCredentials.password,
@@ -125,9 +117,9 @@ const Page = () => {
             });
 
             localStorage.setItem(BIOMETRIC_ENABLED_KEY, 'true');
-            toast.success('ورود با اثر انگشت فعال شد!');
+            toast.success('Biometric login enabled!');
         } catch {
-            toast.error('فعال‌سازی اثر انگشت لغو شد.');
+            toast.error('Biometric setup was cancelled.');
         } finally {
             setPendingCredentials(null);
             setIsBiometricLoading(false);
@@ -135,25 +127,21 @@ const Page = () => {
         }
     };
 
-    // ورود مستقیم با اثر انگشت
     const handleBiometricLogin = async () => {
         try {
             setIsBiometricLoading(true);
 
-            // ۱. باز شدن دیالوگ نیتیو اثر انگشت
             await NativeBiometric.verifyIdentity({
-                reason: 'ورود به حساب کاربری',
-                title: 'ورود با اثر انگشت',
-                subtitle: 'انگشت خود را روی سنسور قرار دهید',
-                negativeButtonText: 'انصراف',
+                reason: 'Sign in to your account',
+                title: 'Biometric Login',
+                subtitle: 'Confirm your fingerprint to continue',
+                negativeButtonText: 'Cancel',
             });
 
-            // ۲. خواندن ایمیل و پسوورد از حافظه امن سیستم‌عامل
             const credentials = await NativeBiometric.getCredentials({
                 server: BIOMETRIC_SERVER,
             });
 
-            // ۳. ارسال درخواست لاگین به سرور
             const res = await api.auth.login({
                 email: credentials.username,
                 password: credentials.password,
@@ -162,7 +150,7 @@ const Page = () => {
             await completeAuthAndRedirect(res.token);
         } catch {
             toast.error(
-                'ورود با اثر انگشت انجام نشد. لطفاً با ایمیل و رمز عبور وارد شوید.',
+                'Biometric login failed. Please sign in with your email and password.',
             );
         } finally {
             setIsBiometricLoading(false);
@@ -181,16 +169,15 @@ const Page = () => {
         mutate(data);
     };
 
-    // پنجره سوال برای فعال‌سازی اثر انگشت بعد از لاگین موفق
     if (showBiometricPrompt) {
         return (
             <div className='mt-10 rounded-20 border-2 border-primary p-6 text-center'>
                 <p className={`text-2xl ${rowdies.className}`}>
-                    فعال‌سازی اثر انگشت
+                    Enable Biometric Login
                 </p>
                 <p className='mt-3 text-base opacity-80'>
-                    آیا می‌خواهید دفعات بعد به جای وارد کردن ایمیل و رمز عبور،
-                    با اثر انگشت وارد شوید؟
+                    Would you like to use your fingerprint next time instead of
+                    entering your email and password?
                 </p>
                 <div className='mt-6 flex gap-3'>
                     <Button
@@ -201,7 +188,7 @@ const Page = () => {
                         isLoading={isBiometricLoading}
                         onClick={handleEnableBiometric}
                     >
-                        بله، فعال شود
+                        Yes, Enable
                     </Button>
                     <Button
                         type='button'
@@ -213,7 +200,7 @@ const Page = () => {
                             window.location.href = '/';
                         }}
                     >
-                        فعلاً نه
+                        Not Now
                     </Button>
                 </div>
             </div>
@@ -265,7 +252,7 @@ const Page = () => {
                     isLoading={isBiometricLoading}
                     onClick={handleBiometricLogin}
                 >
-                    ورود با اثر انگشت
+                    Login with Fingerprint
                 </Button>
             )}
 
